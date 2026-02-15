@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kidzone - Minigame "Drag & Drop"</title>
+  <style>
+    :root{
+      --bg:#07160f;
+      --text:#ecfff5;
+      --muted:#b7c8bf;
+      --line:rgba(255,255,255,.12);
+      --accent:#5e823b;
+
+      --good:#55d889;
+      --bad:#ff5b5b;
+
+      /* bingo palette */
+      --b1:#ffcf5c;
+      --b2:#7ce6ff;
+      --b3:#ff7cc8;
+      --b4:#9cff7c;
+      --b5:#b18cff;
+      --b6:#ff8b6b;
+      --b7:#6bf0c1;
+      --b8:#ffd36b;
+    }
+    *{box-sizing:border-box;}
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background:
+        radial-gradient(1200px 600px at 10% 0%, rgba(94,130,59,.25), transparent 60%),
+        radial-gradient(900px 520px at 90% 10%, rgba(124,230,255,.16), transparent 65%),
+        radial-gradient(900px 520px at 20% 90%, rgba(255,124,200,.12), transparent 65%),
+        var(--bg);
+      padding: 22px;
+    }
+    .wrap{max-width:1020px;margin:0 auto;}
+    .top{
+      display:flex; gap:14px; align-items:flex-start; justify-content:space-between;
+      margin-bottom:14px;
+    }
+    h1{margin:0 0 6px;font-size:22px;letter-spacing:.2px}
+    .sub{margin:0;color:var(--muted);line-height:1.45;max-width:780px}
+
+    .panel{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+    .chip{
+      background: rgba(255,255,255,.08);
+      border: 1px solid var(--line);
+      padding: 8px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .btn{
+      appearance:none;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.08);
+      color:var(--text);
+      padding:8px 12px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:700;
+      font-size:13px;
+    }
+    .btn:hover{border-color:rgba(255,255,255,.28)}
+    .btn.primary{background:rgba(94,130,59,.35);border-color:rgba(94,130,59,.6)}
+    .btn.warn{background:rgba(255,176,32,.18);border-color:rgba(255,176,32,.45)}
+
+    .grid{display:grid;gap:14px;grid-template-columns: 1.25fr .75fr;}
+    @media (max-width: 950px){ .grid{grid-template-columns:1fr;} }
+
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .card h2{margin:0 0 10px;font-size:16px}
+    .note{margin:0 0 10px;color:var(--muted);font-size:13px;line-height:1.45}
+
+    .sentences{display:flex;flex-direction:column;gap:10px}
+    .lineBox{
+      border:1px solid var(--line);
+      background: rgba(0,0,0,.12);
+      border-radius: 12px;
+      padding: 12px;
+      line-height: 1.65;
+      font-size: 15px;
+      position:relative;
+    }
+    .blank{
+      display:inline-flex;
+      min-width: 160px;
+      padding: 4px 10px;
+      margin: 0 4px;
+      border-radius: 10px;
+      border: 1px dashed rgba(255,255,255,.35);
+      background: rgba(255,255,255,.06);
+      align-items:center;
+      justify-content:center;
+      vertical-align:baseline;
+      user-select:none;
+      cursor:pointer;
+      position:relative; top:2px;
+      transition: outline .12s ease, background .12s ease, border-color .12s ease;
+    }
+    .blank.over{outline: 2px solid rgba(94,130,59,.8)}
+    .blank.filled{
+      border-style:solid;
+      border-color: rgba(255,255,255,.25);
+      background: rgba(255,255,255,.10);
+      font-weight:800;
+    }
+    .blank.correct{
+      border-color: rgba(85,216,137,.85);
+      background: rgba(85,216,137,.14);
+    }
+    .blank.wrong{
+      border-color: rgba(255,91,91,.85);
+      background: rgba(255,91,91,.12);
+    }
+    .hint{
+      display:none;
+      margin-top:8px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    .hint.show{display:block}
+    .hint b{color:var(--text)}
+
+    .msg{
+      margin-top:10px;
+      padding:10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,.12);
+      color: var(--muted);
+      font-size: 13px;
+      min-height: 46px;
+      display:flex;align-items:center;
+    }
+    .msg b{color:var(--text)}
+
+    .wordbank{display:flex;flex-wrap:wrap;gap:10px;padding-top:6px}
+    .word{
+      background: rgba(255,255,255,.08);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 12px;
+      cursor: grab;
+      font-weight: 800;
+      font-size: 14px;
+      user-select:none;
+      transition: transform .08s ease, border-color .12s ease, background .12s ease;
+    }
+    .word:active{cursor:grabbing;transform:scale(.98)}
+    .word.selected{
+      border-color: rgba(255,255,255,.5);
+      background: rgba(94,130,59,.35);
+      box-shadow: 0 0 0 3px rgba(94,130,59,.22);
+    }
+
+    /* bingo board */
+    .bingo{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .tile{
+      border-radius: 14px;
+      padding: 10px 10px 12px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      position:relative;
+      overflow:hidden;
+      min-height: 74px;
+    }
+    .tile::before{
+      content:"";
+      position:absolute; inset:-40px -30px auto auto;
+      width:140px;height:140px;border-radius:999px;
+      opacity:.18;
+      transform: rotate(18deg);
+      background: var(--bubble, rgba(255,255,255,.2));
+    }
+    .tileTop{
+      display:flex;align-items:center;justify-content:space-between;gap:8px;
+      position:relative;
+    }
+    .num{
+      font-weight:900;
+      font-size:12px;
+      letter-spacing:.4px;
+      color: rgba(255,255,255,.9);
+      background: rgba(0,0,0,.18);
+      border: 1px solid rgba(255,255,255,.14);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .statusDot{
+      width:10px;height:10px;border-radius:999px;
+      background: rgba(255,255,255,.25);
+      border: 1px solid rgba(255,255,255,.22);
+    }
+    .tileWord{
+      margin-top:8px;
+      font-weight:900;
+      font-size: 13px;
+      position:relative;
+      word-break: break-word;
+      min-height: 18px;
+    }
+
+    .tile.answered .statusDot{background: rgba(255,255,255,.65)}
+    .tile.correct{outline: 2px solid rgba(85,216,137,.85);}
+    .tile.correct .statusDot{background: var(--good)}
+    .tile.wrong{outline: 2px solid rgba(255,91,91,.85);}
+    .tile.wrong .statusDot{background: var(--bad)}
+
+    .kbd{
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      background: rgba(255,255,255,.08);
+      border: 1px solid var(--line);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--text);
+    }
+    .footer{
+      margin-top:12px;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>Kidzone - Minigame "Drag & Drop"</h1>
+        <p class="sub">
+          Học viên chọn đáp án rồi bấm <b>Submit</b> để hệ thống tự chấm điểm.
+        </p>
+      </div>
+      <div class="panel">
+        <div class="chip">🧩 Filled: <span id="filled">0</span>/<span id="total">0</span></div>
+        <div class="chip">📊 Score: <span id="score">—</span></div>
+        <button class="btn primary" id="submitBtn">Submit</button>
+        <button class="btn warn" id="clearBtn">Clear</button>
+        <button class="btn" id="shuffleBtn">Shuffle words</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>1) Fill in the blanks</h2>
+        <p class="note">
+          Tip: Nếu con muốn đổi đáp án, chỉ cần <b>thả từ mới</b> vào chỗ trống (từ cũ sẽ được thay).
+          Hoặc bấm vào chỗ trống để <b>xóa</b>.
+        </p>
+        <div class="sentences" id="sentences"></div>
+        <div class="msg" id="message">Chọn từ và điền vào chỗ trống để bắt đầu.</div>
+      </section>
+
+      <aside class="card">
+        <h2>2) Bingo board + Word bank</h2>
+        <p class="note">
+          Bingo board giúp theo dõi tiến độ. Sau khi <span class="kbd">Submit</span>, ô sẽ đổi màu đúng/sai.
+        </p>
+
+        <div class="bingo" id="bingo"></div>
+
+        <div style="height:12px"></div>
+
+        <h2 style="margin-top:0">Word bank</h2>
+        <p class="note">Kéo–thả hoặc bấm chọn từ rồi bấm vào chỗ trống.</p>
+        <div class="wordbank" id="wordbank"></div>
+
+        <div class="footer">
+          Tuỳ biến nội dung: sửa mảng <span class="kbd">QUESTIONS</span> và <span class="kbd">EXTRA_WORDS</span> trong code.
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      { text: "During Tet, we often ___ grandparents and relatives.", answer: "visit" },
+      { text: "Kids usually ___ lucky money in red envelopes.", answer: "receive" },
+      { text: "We say ___ ___! to greet the New Year.", answer: "Happy New Year" },
+      { text: "Many families ___ the house before Tet.", answer: "clean" },
+      { text: "A traditional Tet food is ___ rice cake.", answer: "sticky" },
+      { text: "We make ___ for the New Year to do better.", answer: "resolutions" },
+      { text: "Tet is a time for ___ and togetherness.", answer: "family" },
+      { text: "We send best ___ to everyone we love.", answer: "wishes" },
+    ];
+    const EXTRA_WORDS = ["festival", "fireworks"];
+
+    const elSentences = document.getElementById("sentences");
+    const elWordbank  = document.getElementById("wordbank");
+    const elBingo     = document.getElementById("bingo");
+
+    const elFilled    = document.getElementById("filled");
+    const elTotal     = document.getElementById("total");
+    const elScore     = document.getElementById("score");
+    const elMsg       = document.getElementById("message");
+
+    const submitBtn   = document.getElementById("submitBtn");
+    const clearBtn    = document.getElementById("clearBtn");
+    const shuffleBtn  = document.getElementById("shuffleBtn");
+
+    const TILE_BUBBLES = ["var(--b1)","var(--b2)","var(--b3)","var(--b4)","var(--b5)","var(--b6)","var(--b7)","var(--b8)"];
+
+    let state = {
+      selectedWordId: null,
+      selections: Array(QUESTIONS.length).fill(null),
+      locked: false
+    };
+
+    function escapeHtml(str){
+      return str.replace(/[&<>"']/g, (m) => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+      })[m]);
+    }
+
+    function buildWords(){
+      const set = new Set();
+      QUESTIONS.forEach(q => set.add(q.answer));
+      EXTRA_WORDS.forEach(w => set.add(w));
+      return Array.from(set);
+    }
+
+    function shuffleArray(arr){
+      for(let i=arr.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [arr[i],arr[j]] = [arr[j],arr[i]];
+      }
+    }
+
+    function setMessage(html){ elMsg.innerHTML = html; }
+
+    function updateFilled(){
+      const filled = state.selections.filter(Boolean).length;
+      elFilled.textContent = String(filled);
+      elTotal.textContent  = String(QUESTIONS.length);
+    }
+
+    function clearSelected(){
+      if(!state.selectedWordId) return;
+      const prev = document.getElementById(state.selectedWordId);
+      if(prev) prev.classList.remove("selected");
+      state.selectedWordId = null;
+    }
+
+    function toggleSelectWord(wordId){
+      if(state.locked) return;
+      const el = document.getElementById(wordId);
+      if(!el) return;
+
+      if(state.selectedWordId === wordId){
+        el.classList.remove("selected");
+        state.selectedWordId = null;
+        setMessage("Đã bỏ chọn từ.");
+        return;
+      }
+
+      clearSelected();
+      state.selectedWordId = wordId;
+      el.classList.add("selected");
+      setMessage(`Đã chọn: <b>${escapeHtml(el.dataset.word)}</b> → bấm vào chỗ trống để đặt.`);
+    }
+
+    function renderBingo(){
+      elBingo.innerHTML = "";
+      for(let i=0;i<QUESTIONS.length;i++){
+        const tile = document.createElement("div");
+        tile.className = "tile";
+        tile.id = `tile-${i}`;
+        tile.style.setProperty("--bubble", TILE_BUBBLES[i % TILE_BUBBLES.length]);
+        tile.innerHTML = `
+          <div class="tileTop">
+            <span class="num">#${i+1}</span>
+            <span class="statusDot" aria-hidden="true"></span>
+          </div>
+          <div class="tileWord" id="tileWord-${i}">?</div>
+        `;
+        elBingo.appendChild(tile);
+      }
+    }
+
+    function renderSentences(){
+      elSentences.innerHTML = "";
+      QUESTIONS.forEach((q, idx) => {
+        const box = document.createElement("div");
+        box.className = "lineBox";
+        const parts = q.text.split("___");
+        const before = escapeHtml(parts[0] ?? "");
+        const after  = escapeHtml(parts.slice(1).join("___") ?? "");
+        box.innerHTML = `
+          <span>${before}</span>
+          <span class="blank" role="button" tabindex="0"
+                data-index="${idx}"
+                aria-label="blank ${idx+1}">(drop / tap)</span>
+          <span>${after}</span>
+          <div class="hint" id="hint-${idx}"></div>
+        `;
+        elSentences.appendChild(box);
+      });
+
+      document.querySelectorAll(".blank").forEach(blank => {
+        blank.addEventListener("dragover", (e) => {
+          if(state.locked) return;
+          e.preventDefault();
+          blank.classList.add("over");
+        });
+
+        blank.addEventListener("dragleave", () => blank.classList.remove("over"));
+
+        blank.addEventListener("drop", (e) => {
+          if(state.locked) return;
+          e.preventDefault();
+          blank.classList.remove("over");
+          const wordId = e.dataTransfer.getData("text/plain");
+          placeFromWordId(blank, wordId);
+        });
+
+        blank.addEventListener("click", () => {
+          if(state.locked) return;
+          const idx = Number(blank.dataset.index);
+
+          if(state.selectedWordId){
+            placeFromWordId(blank, state.selectedWordId);
+          } else {
+            // click blank to clear
+            if(state.selections[idx]){
+              state.selections[idx] = null;
+              blank.textContent = "(drop / tap)";
+              blank.classList.remove("filled","correct","wrong");
+              document.getElementById(`tile-${idx}`)?.classList.remove("answered","correct","wrong");
+              document.getElementById(`tileWord-${idx}`).textContent = "?";
+              const hint = document.getElementById(`hint-${idx}`);
+              hint.classList.remove("show");
+              hint.innerHTML = "";
+              updateFilled();
+              setMessage("Đã xoá đáp án ở ô đó.");
+              elScore.textContent = "—";
+            } else {
+              setMessage("Ba mẹ chọn 1 từ ở Word bank trước nha 😊");
+            }
+          }
+        });
+
+        blank.addEventListener("keydown", (e) => {
+          if(e.key === "Enter" || e.key === " "){
+            e.preventDefault();
+            blank.click();
+          }
+        });
+      });
+    }
+
+    function renderWordbank(){
+      elWordbank.innerHTML = "";
+      const words = buildWords();
+      shuffleArray(words);
+
+      words.forEach((w, i) => {
+        const el = document.createElement("div");
+        el.className = "word";
+        el.draggable = true;
+        el.id = `word-${i}`;
+        el.dataset.word = w;
+        el.textContent = w;
+
+        el.addEventListener("dragstart", (e) => {
+          if(state.locked) return;
+          e.dataTransfer.setData("text/plain", el.id);
+          setMessage(`Đang kéo: <b>${escapeHtml(w)}</b>`);
+        });
+
+        el.addEventListener("click", () => toggleSelectWord(el.id));
+
+        elWordbank.appendChild(el);
+      });
+    }
+
+    function placeFromWordId(blankEl, wordId){
+      const wordEl = document.getElementById(wordId);
+      if(!wordEl) return;
+
+      const idx = Number(blankEl.dataset.index);
+      const chosen = wordEl.dataset.word;
+
+      state.selections[idx] = chosen;
+
+      blankEl.textContent = chosen;
+      blankEl.classList.add("filled");
+      blankEl.classList.remove("correct","wrong");
+
+      const tile = document.getElementById(`tile-${idx}`);
+      tile?.classList.add("answered");
+      tile?.classList.remove("correct","wrong");
+      const tileWord = document.getElementById(`tileWord-${idx}`);
+      if(tileWord) tileWord.textContent = chosen;
+
+      const hint = document.getElementById(`hint-${idx}`);
+      hint.classList.remove("show");
+      hint.innerHTML = "";
+
+      updateFilled();
+      elScore.textContent = "—";
+
+      clearSelected();
+      setMessage(`Đã đặt: <b>${escapeHtml(chosen)}</b> (chưa chấm điểm).`);
+    }
+
+    function shuffleWordbank(){
+      if(state.locked) return;
+      const words = Array.from(elWordbank.children);
+      shuffleArray(words);
+      words.forEach(w => elWordbank.appendChild(w));
+      setMessage("🔀 Đã xáo trộn Word bank!");
+    }
+
+    function clearAll(){
+      state.locked = false;
+      state.selections = Array(QUESTIONS.length).fill(null);
+      clearSelected();
+      elScore.textContent = "—";
+      render();
+      setMessage("Đã xoá tất cả. Mình làm lại nha ✅");
+    }
+
+    function checkBingoLines(correctFlags){
+      const lines = [
+        [0,1,2,3],
+        [4,5,6,7],
+        [0,4],
+        [1,5],
+        [2,6],
+        [3,7],
+      ];
+      return lines.some(line => line.every(i => correctFlags[i]));
+    }
+
+    function submitToScore(){
+      state.locked = true;
+      clearSelected();
+
+      const correctFlags = [];
+      let correct = 0;
+
+      for(let i=0;i<QUESTIONS.length;i++){
+        const chosen = state.selections[i];
+        const ans = QUESTIONS[i].answer;
+
+        const blank = document.querySelector(`.blank[data-index="${i}"]`);
+        const tile  = document.getElementById(`tile-${i}`);
+        const hint  = document.getElementById(`hint-${i}`);
+
+        blank.classList.remove("correct","wrong");
+        tile.classList.remove("correct","wrong");
+
+        const isCorrect = (chosen === ans);
+        correctFlags.push(isCorrect);
+
+        if(chosen && isCorrect){
+          correct++;
+          blank.classList.add("correct");
+          tile.classList.add("correct");
+          hint.classList.remove("show");
+          hint.innerHTML = "";
+        } else {
+          if(chosen){
+            blank.classList.add("wrong");
+            tile.classList.add("wrong");
+            hint.classList.add("show");
+            hint.innerHTML = `Bạn chọn: <b>${escapeHtml(chosen)}</b> • Đáp án đúng: <b>${escapeHtml(ans)}</b>`;
+          } else {
+            hint.classList.add("show");
+            hint.innerHTML = `Chưa chọn đáp án • Đáp án đúng: <b>${escapeHtml(ans)}</b>`;
+          }
+        }
+      }
+
+      const pct = Math.round((correct / QUESTIONS.length) * 100);
+      elScore.textContent = `${correct}/${QUESTIONS.length} (${pct}%)`;
+
+      const hasBingo = checkBingoLines(correctFlags);
+      if(hasBingo){
+        setMessage(`🎉 <b>BINGO!</b> Nhà mình có 1 hàng/ cột đúng hoàn toàn. Điểm: <b>${correct}/${QUESTIONS.length}</b>`);
+      } else {
+        setMessage(`📌 Đã chấm điểm! Nhà mình được <b>${correct}/${QUESTIONS.length}</b>. (Bấm <b>Clear</b> để làm lại)`);
+      }
+    }
+
+    function render(){
+      renderBingo();
+      renderWordbank();
+      renderSentences();
+      updateFilled();
+    }
+
+    shuffleBtn.addEventListener("click", shuffleWordbank);
+    clearBtn.addEventListener("click", clearAll);
+    submitBtn.addEventListener("click", submitToScore);
+
+    render();
+  </script>
+</body>
+</html>
